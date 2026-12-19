@@ -25,7 +25,7 @@ describe('withVigilSecurity — shared Next security headers (EOS Q1.P2)', () =>
 
   it('CSP allows the shared CRM form-action + Cloudinary/data image sources by default', () => {
     const csp = vigilCsp({ isProduction: true });
-    expect(csp).toContain("form-action 'self' https://app.vigilservices.co.uk");
+    expect(csp).toContain("form-action 'self' https://app.vigilservices.co.uk https://enquire.vigilservices.co.uk");
     expect(csp).toContain('img-src');
     expect(csp).toContain('https://res.cloudinary.com');
     expect(csp).toContain("frame-ancestors 'none'");

@@ -18,6 +18,7 @@
 
 // Cross-division shared infrastructure (NOT division identity — safe framework defaults):
 const CRM_ORIGIN = 'https://app.vigilservices.co.uk'; // canonical enquiry/CRM origin (all four businesses)
+const ENQUIRE_ORIGIN = 'https://enquire.vigilservices.co.uk'; // canonical public intake host (ENQUIRE-HOST-SWITCH-PROGRAMME-01); the app host stays while it redirects
 const IMAGE_STORE = 'https://res.cloudinary.com';     // canonical Cloudinary image store
 
 /**
@@ -47,7 +48,7 @@ export function vigilCsp(o = {}) {
   const scriptSrc = o.scriptHosts?.length ? `${scriptBase} ${dedupe(o.scriptHosts).join(' ')}` : scriptBase;
 
   const imgHosts = ["'self'", IMAGE_STORE, 'data:', ...(o.imgHosts ?? [])];
-  const formActions = ["'self'", CRM_ORIGIN, ...(o.formActions ?? [])];
+  const formActions = ["'self'", CRM_ORIGIN, ENQUIRE_ORIGIN, ...(o.formActions ?? [])];
   const connectHosts = ["'self'", ...(o.connectHosts ?? [])];
 
   return [

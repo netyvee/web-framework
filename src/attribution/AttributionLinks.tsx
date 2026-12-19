@@ -3,7 +3,7 @@
 // adds the visitor's first-touch attribution to the link just before the browser follows it. See attribution.ts for the rules.
 import { useEffect } from 'react';
 import { readConsent } from '../consent/Consent';
-import { decorateEnquiryHref, resolveAttribution, ENQUIRY_LINK_PREFIX, type Attribution, type AttributionEnv } from './attribution';
+import { decorateEnquiryHref, resolveAttribution, isEnquiryHref, type Attribution, type AttributionEnv } from './attribution';
 
 export function AttributionLinks() {
   useEffect(() => {
@@ -20,7 +20,7 @@ export function AttributionLinks() {
       const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!anchor) return;
       const href = anchor.getAttribute('href') || '';
-      if (!href.startsWith(ENQUIRY_LINK_PREFIX)) return;
+      if (!isEnquiryHref(href)) return;
       const next = decorateEnquiryHref(href, resolveAttribution(env, memory));
       if (next !== href) anchor.setAttribute('href', next);
     };

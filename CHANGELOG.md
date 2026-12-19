@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.30.0 (2026-12-19) - The enquire host is a recognised enquiry door (netyvee/app#2466, ENQUIRE-HOST-SWITCH-PROGRAMME-01)
+
+The CRM is moving its public client-enquiry and careers doors from `https://app.vigilservices.co.uk/enquire/{division}` and `/careers/{division}` to `https://enquire.vigilservices.co.uk/{division}` and `/{division}/careers`
+(the old addresses will redirect permanently). This release lets a site pin the framework BEFORE it changes its own links, and keeps every existing consumer byte-identical until it does.
+- Attribution: new `isEnquiryHref` and `ENQUIRE_ORIGIN`. A click on `https://enquire.../{cleaning|security|care|staffing}` is decorated exactly like the legacy link; `/{division}/careers`, unknown divisions,
+  lookalike hosts, `http://` and deeper paths are never decorated. `ENQUIRY_LINK_PREFIX` is unchanged and still honoured.
+- CTA: new `deriveCareersUrl`; a recruitment page on the enquire host derives `/{division}/careers` from `/{division}`; the legacy `/enquire/` -> `/careers/` derivation is unchanged; `nap.careers_url` still wins.
+- CSP: `form-action` now allows `https://enquire.vigilservices.co.uk` as well as the app host (both stay while the redirect exists; remove the app host in a later release after the soak).
+Test: `tests/cta-derive.test.ts` (new), `tests/attribution.test.tsx` (+3), `tests/security.test.ts`. Contract impact: none for existing consumers (additive). Sites must re-pin and redeploy to receive it; a site must NOT switch its CTA to the enquire host before pinning this version.
+
 ## v1.29.0 (2026-11-21) - Growth attribution: first-touch campaign attribution reaches the CRM enquiry funnel (netyvee/app#344, D-192)
 
 New `AttributionLinks` client component (mounted by `Shell`; renders nothing, so page markup is byte-identical) and the pure helpers `parseAttribution`, `mergeFirstTouch`,

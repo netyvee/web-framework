@@ -5,7 +5,7 @@ export * from './types';
 export { getPageSlugs, getPage, paramsToFile, imgSrc, imgAlt } from './loader';
 export { buildPageMetadata } from './metadata';
 // page-type-aware conversion routing (candidate vs client funnel)
-export { primaryCtaHref, isRecruitmentPage } from './cta';
+export { primaryCtaHref, isRecruitmentPage, deriveCareersUrl } from './cta';
 
 // provenance (canonical values + validation)
 export {
@@ -99,7 +99,7 @@ export {
 // v1.29.0 — GROWTH-ATTRIBUTION-FORWARD-01: first-touch campaign attribution forwarded to the CRM enquiry funnel (consent-gated persistence).
 export { AttributionLinks } from './attribution/AttributionLinks';
 export {
-  ATTRIBUTION_KEYS, ATTRIBUTION_STORAGE_KEY, ENQUIRY_LINK_PREFIX,
+  ATTRIBUTION_KEYS, ATTRIBUTION_STORAGE_KEY, ENQUIRY_LINK_PREFIX, ENQUIRE_ORIGIN, isEnquiryHref,
   parseAttribution, hasAttribution, mergeFirstTouch, decorateEnquiryHref, resolveAttribution,
   type Attribution, type AttributionKey, type AttributionEnv,
 } from './attribution/attribution';

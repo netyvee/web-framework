@@ -14,10 +14,19 @@ import type { PageJson } from './types';
 export function primaryCtaHref(page: PageJson): string {
   const enquiry = page.nap.enquiry_url;
   if (page.page_type === 'recruitment') {
-    return page.nap.careers_url
-      ?? (enquiry.includes('/enquire/') ? enquiry.replace('/enquire/', '/careers/') : enquiry);
+    return page.nap.careers_url ?? deriveCareersUrl(enquiry);
   }
   return enquiry;
+}
+
+/**
+ * The candidate door derived from the client enquiry door. Enquire host: `https://enquire.../{division}` -> `https://enquire.../{division}/careers`
+ * (query and hash kept). Legacy: `/enquire/{div}` -> `/careers/{div}`. Anything else is returned unchanged.
+ */
+export function deriveCareersUrl(enquiry: string): string {
+  const m = /^(https:\/\/enquire\.vigilservices\.co\.uk\/(?:cleaning|security|care|staffing))\/?([?#].*)?$/.exec(enquiry);
+  if (m) return `${m[1]}/careers${m[2] ?? ''}`;
+  return enquiry.includes('/enquire/') ? enquiry.replace('/enquire/', '/careers/') : enquiry;
 }
 
 /** True for recruitment/candidate page types (label decisions live in the components). */

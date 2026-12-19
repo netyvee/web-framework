@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  parseAttribution, hasAttribution, mergeFirstTouch, decorateEnquiryHref, resolveAttribution,
+  parseAttribution, hasAttribution, mergeFirstTouch, decorateEnquiryHref, resolveAttribution, isEnquiryHref,
   ATTRIBUTION_STORAGE_KEY, type AttributionEnv, type Attribution,
 } from '../src/attribution/attribution';
 import { AttributionLinks } from '../src/attribution/AttributionLinks';
@@ -74,6 +74,39 @@ describe('decorateEnquiryHref', () => {
     }
     expect(decorateEnquiryHref(CRM, {})).toBe(CRM);
     expect(decorateEnquiryHref(CRM, null)).toBe(CRM);
+  });
+});
+
+describe('enquire host (ENQUIRE-HOST-SWITCH-PROGRAMME-01)', () => {
+  const a: Attribution = { gclid: 'G1', utm_source: 'google', landing_page: `${ORIGIN}/services` };
+  const E = 'https://enquire.vigilservices.co.uk';
+  it('decorates a client enquiry link on the enquire host, for every division, keeping query and hash', () => {
+    for (const d of ['cleaning', 'security', 'care', 'staffing']) {
+      const out = new URL(decorateEnquiryHref(`${E}/${d}`, a));
+      expect(out.origin + out.pathname).toBe(`${E}/${d}`);
+      expect(out.searchParams.get('gclid')).toBe('G1');
+    }
+    const kept = new URL(decorateEnquiryHref(`${E}/care/?source=hero&gclid=KEEP#form`, a));
+    expect(kept.searchParams.get('source')).toBe('hero');
+    expect(kept.searchParams.get('gclid')).toBe('KEEP');
+    expect(kept.hash).toBe('#form');
+  });
+  it('never decorates a candidate link, an unknown division, a lookalike host or a deeper path', () => {
+    for (const href of [`${E}/care/careers`, `${E}/care/careers?x=1`, `${E}/electrical`, `${E}/`, E, `${E}/care/other`, 'https://enquire.vigilservices.co.uk.evil.example/care', 'http://enquire.vigilservices.co.uk/care', `${E}/Care`]) {
+      expect(decorateEnquiryHref(href, a), href).toBe(href);
+      expect(isEnquiryHref(href), href).toBe(false);
+    }
+    expect(isEnquiryHref(`${E}/care`)).toBe(true);
+    expect(isEnquiryHref('https://app.vigilservices.co.uk/enquire/care')).toBe(true);
+    expect(isEnquiryHref('https://app.vigilservices.co.uk/careers/care')).toBe(false);
+  });
+  it('the click handler decorates an enquire-host link and leaves a candidate link alone', () => {
+    window.history.pushState({}, '', '/?gclid=CLICK1');
+    const { container } = render(<div><AttributionLinks /><a id="c" href={`${E}/cleaning`}>enquire</a><a id="k" href={`${E}/cleaning/careers`}>careers</a></div>);
+    (container.querySelector('#c') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    (container.querySelector('#k') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(container.querySelector('#c')!.getAttribute('href')).toContain('gclid=CLICK1');
+    expect(container.querySelector('#k')!.getAttribute('href')).toBe(`${E}/cleaning/careers`);
   });
 });
 
