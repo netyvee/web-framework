@@ -32,20 +32,39 @@ export function analyticsAllowed(choice: ConsentChoice | null): boolean {
   return choice === 'granted';
 }
 
-/** GA4 loader — renders the gtag scripts ONLY when consent is granted. No script (hence no request to
- *  Google) is emitted otherwise. Plain conditional <script> tags so the gate is deterministic in SSR and
- *  tests (unlike next/script's client-only afterInteractive injection). */
-export function Analytics({ measurementId, choice }: { measurementId?: string; choice: ConsentChoice | null }) {
-  if (!measurementId || !analyticsAllowed(choice)) return null;
-  const init = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
+/** Builds the GA4 init text. */
+export function gtagInitScript(measurementId: string): string {
+  return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
     `gtag('js',new Date());gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',` +
     `ad_personalization:'denied',analytics_storage:'granted'});gtag('config','${measurementId}');`;
-  return (
-    <>
-      <script async src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} />
-      <script dangerouslySetInnerHTML={{ __html: init }} />
-    </>
-  );
+}
+
+/** Installs the GA4 loader + init into the document, once. v1.29.1: the scripts are created with
+ *  document.createElement so the browser EXECUTES them. (Rendering an inline <script> from React after
+ *  hydration inserts it inert, so gtag() was never defined and nothing was ever sent.) Only ever called
+ *  when consent is granted; never runs on the server. Idempotent per measurement id. */
+export function installGtag(doc: Document, measurementId: string): void {
+  if (!measurementId || doc.querySelector(`script[data-vf-gtag="${measurementId}"]`)) return;
+  const loader = doc.createElement('script');
+  loader.async = true;
+  loader.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+  loader.setAttribute('data-vf-gtag', measurementId);
+  const init = doc.createElement('script');
+  init.text = gtagInitScript(measurementId);
+  init.setAttribute('data-vf-gtag-init', measurementId);
+  doc.head.appendChild(init);
+  doc.head.appendChild(loader);
+}
+
+/** GA4 loader — loads gtag ONLY when consent is granted (the single gate). Renders no markup; the
+ *  scripts are injected imperatively from an effect so they run. No granted choice (or no id) means no
+ *  script and no request to Google. */
+export function Analytics({ measurementId, choice }: { measurementId?: string; choice: ConsentChoice | null }) {
+  const allowed = !!measurementId && analyticsAllowed(choice);
+  useEffect(() => {
+    if (allowed && measurementId) installGtag(document, measurementId);
+  }, [allowed, measurementId]);
+  return null;
 }
 
 /**
