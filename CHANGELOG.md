@@ -10,6 +10,13 @@ The CRM is moving its public client-enquiry and careers doors from `https://app.
 - CSP: `form-action` now allows `https://enquire.vigilservices.co.uk` as well as the app host (both stay while the redirect exists; remove the app host in a later release after the soak).
 Test: `tests/cta-derive.test.ts` (new), `tests/attribution.test.tsx` (+3), `tests/security.test.ts`. Contract impact: none for existing consumers (additive). Sites must re-pin and redeploy to receive it; a site must NOT switch its CTA to the enquire host before pinning this version.
 
+## v1.29.1 (2026-12-21) - Fix: GA4 never sent data because its init script never executed (netyvee/app#1386)
+
+`Analytics` in `src/consent/Consent.tsx` rendered the gtag init as an inline `<script dangerouslySetInnerHTML>` from a client component after hydration. Scripts inserted that way by React do not run, so
+`gtag('config', ...)` never executed and no `_ga` cookie or hit was produced even after Accept. `Analytics` now renders no markup and injects the loader and init with `document.createElement` from an effect, only when
+consent is `granted` and an id is set (new exports `installGtag`, `gtagInitScript`). The consent gate is unchanged: no choice or Reject means no script and no request to Google. Tests: `tests/consent-gtag-install.test.tsx` (new),
+`tests/consent.test.tsx` (SSR now asserts no markup). Contract impact: none for consumers other than the fix; sites must re-pin and redeploy to receive it.
+
 ## v1.29.0 (2026-11-21) - Growth attribution: first-touch campaign attribution reaches the CRM enquiry funnel (netyvee/app#344, D-192)
 
 New `AttributionLinks` client component (mounted by `Shell`; renders nothing, so page markup is byte-identical) and the pure helpers `parseAttribution`, `mergeFirstTouch`,
