@@ -7,8 +7,8 @@
 //
 //   * It only reads the six utm_* keys, the three click ids and the landing URL of the page where they were first seen.
 //     Nothing else from the address, no cookies, no personal data.
-//   * It decorates ONLY links to the CRM client enquiry funnel (/enquire/...) at the moment of the click. Candidate links
-//     (/careers/...) are never decorated: a candidate is not a commercial Lead.
+//   * It decorates ONLY links to the CRM client enquiry funnel (enquire host /{division}, or the legacy app-host /enquire/...) at the moment of the click. Candidate links
+//     (/{division}/careers, or the legacy /careers/...) are never decorated: a candidate is not a commercial Lead.
 //   * Existing query parameters on the link (division, source, funnel intent) always win.
 //   * Persistence across pages uses sessionStorage ONLY when the visitor has granted cookie consent (the same single gate the
 //     analytics loader uses). Without consent the values live in memory for the current page view only, so a visitor who
@@ -23,8 +23,23 @@ export type AttributionKey = (typeof ATTRIBUTION_KEYS)[number];
 export type Attribution = Partial<Record<AttributionKey | 'landing_page', string>>;
 
 export const ATTRIBUTION_STORAGE_KEY = 'vigil_attr';
-/** The CRM client enquiry funnel. Candidate links (/careers/) are deliberately not here. */
+/** The legacy CRM client enquiry funnel (app host). Candidate links (/careers/) are deliberately not here. Still accepted: the CRM redirects it permanently. */
 export const ENQUIRY_LINK_PREFIX = 'https://app.vigilservices.co.uk/enquire/';
+/** The canonical public intake host (ENQUIRE-HOST-SWITCH-PROGRAMME-01, netyvee/app#2466). The division is the first path segment. */
+export const ENQUIRE_ORIGIN = 'https://enquire.vigilservices.co.uk';
+const DIVISIONS = ['cleaning', 'security', 'care', 'staffing'] as const;
+
+/**
+ * True for a CRM CLIENT enquiry link: the legacy `app.../enquire/...` form, or `https://enquire.../{division}` (no `/careers`, nothing deeper).
+ * Candidate links (`/careers/...` on the app host, `/{division}/careers` on the enquire host) are never enquiry links.
+ */
+export function isEnquiryHref(href: string): boolean {
+  if (href.startsWith(ENQUIRY_LINK_PREFIX)) return true;
+  if (!href.startsWith(`${ENQUIRE_ORIGIN}/`)) return false;
+  const rest = href.slice(ENQUIRE_ORIGIN.length + 1);
+  const m = /^([a-z]+)\/?(?:[?#]|$)/.exec(rest);
+  return !!m && (DIVISIONS as readonly string[]).includes(m[1]);
+}
 
 const MAX_VALUE = 255;
 const MAX_LANDING = 2048;
@@ -64,7 +79,7 @@ export function mergeFirstTouch(existing: Attribution | null | undefined, incomi
 
 /** Add the attribution to an enquiry link. Other links, candidate links and links that already carry a key are left alone key-by-key. */
 export function decorateEnquiryHref(href: string, attribution: Attribution | null | undefined): string {
-  if (!hasAttribution(attribution) || !href.startsWith(ENQUIRY_LINK_PREFIX)) return href;
+  if (!hasAttribution(attribution) || !isEnquiryHref(href)) return href;
   const hashAt = href.indexOf('#');
   const base = hashAt >= 0 ? href.slice(0, hashAt) : href;
   const hash = hashAt >= 0 ? href.slice(hashAt) : '';
