@@ -42,10 +42,8 @@ describe('Analytics gate — GA4 loads only after Accept', () => {
     expect(html).toBe('');
     expect(html).not.toContain('googletagmanager');
   });
-  it('renders the GA4 scripts ONLY on granted', () => {
-    const html = render('granted');
-    expect(html).toContain('googletagmanager.com/gtag/js?id=' + GA);
-    expect(html).toContain(GA);
+  it('renders no markup even on granted (v1.29.1: scripts are injected by an effect, see consent-gtag-install.test.tsx)', () => {
+    expect(render('granted')).toBe('');
   });
   it('REGRESSION GUARD (test 14): GA4 is never unconditional — no measurementId => nothing even if granted', () => {
     // call directly so no default id is substituted for an explicit missing id

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.29.1 (2026-12-21) - Fix: GA4 never sent data because its init script never executed (netyvee/app#1386)
+
+`Analytics` in `src/consent/Consent.tsx` rendered the gtag init as an inline `<script dangerouslySetInnerHTML>` from a client component after hydration. Scripts inserted that way by React do not run, so
+`gtag('config', ...)` never executed and no `_ga` cookie or hit was produced even after Accept. `Analytics` now renders no markup and injects the loader and init with `document.createElement` from an effect, only when
+consent is `granted` and an id is set (new exports `installGtag`, `gtagInitScript`). The consent gate is unchanged: no choice or Reject means no script and no request to Google. Tests: `tests/consent-gtag-install.test.tsx` (new),
+`tests/consent.test.tsx` (SSR now asserts no markup). Contract impact: none for consumers other than the fix; sites must re-pin and redeploy to receive it.
+
 ## v1.29.0 (2026-11-21) - Growth attribution: first-touch campaign attribution reaches the CRM enquiry funnel (netyvee/app#344, D-192)
 
 New `AttributionLinks` client component (mounted by `Shell`; renders nothing, so page markup is byte-identical) and the pure helpers `parseAttribution`, `mergeFirstTouch`,
